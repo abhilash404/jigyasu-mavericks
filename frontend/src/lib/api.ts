@@ -70,23 +70,33 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
  * (if any), then again with fresh data from the server, and saves that copy.
  * Throws only when there is neither a saved copy nor a connection.
  */
-export async function cachedApi<T>(path: string, onData: (data: T, fromCache: boolean) => void): Promise<void> {
+export async function cachedApi<T>(
+  path: string,
+  onData: (data: T, fromCache: boolean) => unknown,
+): Promise<void> {
   const key = `api:${path}`
   let hadCache = false
+  let fresh: T
   try {
     const saved = await idbGet<T>(key)
     if (saved !== undefined) {
       hadCache = true
-      onData(saved, true)
+      await onData(saved, true)
     }
   } catch {
     /* storage blocked */
   }
   try {
-    const fresh = await api<T>(path)
-    onData(fresh, false)
-    idbSet(key, fresh).catch(() => {})
+    fresh = await api<T>(path)
   } catch (e) {
     if (!hadCache) throw e
+    return
+  }
+  // wait for the page to finish using the fresh data before saying we're done
+  await onData(fresh, false)
+  try {
+    idbSet(key, fresh).catch(() => {})
+  } catch {
+    /* storage blocked (e.g. private mode): fine, just no saved copy */
   }
 }

@@ -54,18 +54,31 @@ export async function latestMatch(): Promise<MatchDoc | null> {
  */
 type Listed = { items: (MatchBrief & { local?: boolean })[]; offline: boolean }
 
+/**
+ * `onEarly` gets the copy saved on this phone straight away (if there is one).
+ * The returned promise resolves with the server's fresh list; `offline` is true
+ * only when the server could not be reached.
+ */
 export async function listMatches(query = '', onEarly?: (r: Listed) => void): Promise<Listed> {
-  let result: Listed = { items: [], offline: true }
+  let result: Listed | null = null
+  let saved: Listed | null = null
   try {
     await cachedApi<MatchBrief[]>(`/matches${query}`, async (server, fromCache) => {
-      const merged = await mergeLocal(query, server.map((m) => ({ ...m })))
-      result = { items: merged, offline: fromCache }
-      if (fromCache) onEarly?.(result)
+      const items = await mergeLocal(query, server.map((m) => ({ ...m })))
+      if (fromCache) {
+        saved = { items, offline: false }
+        onEarly?.(saved)
+      } else {
+        result = { items, offline: false }
+      }
     })
   } catch {
-    result = { items: await mergeLocal(query, []), offline: true }
+    /* no connection and nothing saved */
   }
-  return result
+  if (result) return result
+  // the server didn't answer: show what this phone has
+  const fallback = saved as Listed | null
+  return { items: fallback ? fallback.items : await mergeLocal(query, []), offline: true }
 }
 
 async function mergeLocal(query: string, items: (MatchBrief & { local?: boolean })[]) {
