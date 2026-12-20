@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* Jigyasu brand theme (from the jigyasu.co.in brand manual) */
+@theme {
+  --color-red: #df5d57;
+  --color-red-dark: #c9463f;
+  --color-teal: #007598;
+  --color-yellow: #fdc24b;
+  --color-blue: #342d6f;
+  --color-ink: #141031;
+  --color-beige: #f6eadb;
+  --color-page: #fbf9f5;
+  --color-line: #ebe5e0;
+  --color-muted: #6b6788;
+  --color-green: #1f8a5b;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-card: 0.75rem;
+}
+
+html {
+  font-size: 17px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-page text-blue font-sans antialiased;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+
+h1, h2, h3 {
+  @apply font-bold text-blue;
+}
+
+@utility card {
+  @apply bg-white rounded-[0.75rem] border border-line shadow-[0_1px_3px_rgba(20,16,49,0.06)];
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-bold
+    transition active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none select-none;
+}
+@utility btn-primary {
+  @apply btn bg-red text-white shadow-sm active:bg-red-dark;
+}
+@utility btn-teal {
+  @apply btn bg-teal text-white;
+}
+@utility btn-ghost {
+  @apply btn bg-white text-blue border border-line;
+}
+@utility btn-sm {
+  @apply px-4 py-2 text-sm;
+}
+@utility chip {
+  @apply inline-flex items-center rounded-full bg-teal/10 text-teal px-3 py-1 text-xs font-bold uppercase tracking-[0.18em];
+}
+@utility input {
+  @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-blue outline-none
+    focus:border-teal focus:ring-2 focus:ring-teal/20;
+}
+@utility label {
+  @apply block text-sm font-semibold text-muted mb-1;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
