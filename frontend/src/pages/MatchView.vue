@@ -3,6 +3,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '@/components/Avatar.vue'
 import ChartBox from '@/components/ChartBox.vue'
+import ShareSheet from '@/components/ShareSheet.vue'
+import MatchResultCard from '@/components/cards/MatchResultCard.vue'
+import PerformersCard from '@/components/cards/PerformersCard.vue'
+import { slug } from '@/lib/share'
 import WagonWheel from '@/components/WagonWheel.vue'
 import type { ChartConfiguration } from 'chart.js'
 import {
@@ -37,6 +41,7 @@ const meta = ref<FullMatch | null>(null)
 const notFound = ref(false)
 const tab = ref<'score' | 'charts' | 'awards'>('score')
 const innIdx = ref<number | null>(null)
+const sharing = ref<null | 'result' | 'perf'>(null)
 
 async function load() {
   if (auth.isScorer) {
@@ -182,6 +187,22 @@ const yetToBat = computed(() => {
     <RouterLink v-if="auth.isScorer" :to="`/score/${doc.id}`" class="btn-primary w-full">
       {{ finished ? 'Open in scorer (awards, undo)' : 'Continue scoring' }}
     </RouterLink>
+
+    <div v-if="mainInnings.length" class="grid grid-cols-2 gap-2">
+      <button class="btn-ghost btn-sm" @click="sharing = 'result'">📤 Share result</button>
+      <button class="btn-ghost btn-sm" @click="sharing = 'perf'">📤 Top performers</button>
+    </div>
+    <ShareSheet
+      :open="!!sharing"
+      :title="sharing === 'perf' ? 'Top performers' : 'Match card'"
+      :filename="slug(`${doc.teams.A.name}-v-${doc.teams.B.name}-${doc.date}`)"
+      @close="sharing = null"
+    >
+      <template #default="{ format }">
+        <MatchResultCard v-if="sharing === 'result'" :doc="doc" :state="state" :pom="pom" :square="format === 'square'" />
+        <PerformersCard v-else :doc="doc" :state="state" :square="format === 'square'" />
+      </template>
+    </ShareSheet>
 
     <!-- live -->
     <section v-if="cur" class="card p-4">

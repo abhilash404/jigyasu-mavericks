@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Bottom sheet used for every popup. Big, thumb-friendly.
-defineProps<{ open: boolean; title?: string; dismissable?: boolean }>()
+withDefaults(defineProps<{ open: boolean; title?: string; dismissable?: boolean }>(), { dismissable: true })
 const emit = defineEmits<{ close: [] }>()
 </script>
 
@@ -8,7 +8,7 @@ const emit = defineEmits<{ close: [] }>()
   <Teleport to="body">
     <Transition name="sheet">
       <div v-if="open" class="fixed inset-0 z-50 flex items-end justify-center">
-        <div class="absolute inset-0 bg-ink/50" @click="dismissable !== false && emit('close')" />
+        <div class="absolute inset-0 bg-ink/50" @click="dismissable && emit('close')" />
         <div
           class="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-page px-4 pt-3 pb-6 safe-bottom shadow-2xl"
         >
@@ -16,7 +16,7 @@ const emit = defineEmits<{ close: [] }>()
           <div v-if="title" class="mb-3 flex items-center justify-between gap-2">
             <h2 class="text-xl">{{ title }}</h2>
             <button
-              v-if="dismissable !== false"
+              v-if="dismissable"
               class="rounded-full px-3 py-1 text-sm font-semibold text-muted"
               @click="emit('close')"
             >

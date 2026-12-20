@@ -6,6 +6,9 @@ import Avatar from '@/components/Avatar.vue'
 import ChartBox from '@/components/ChartBox.vue'
 import WagonWheel from '@/components/WagonWheel.vue'
 import PlayerForm from '@/components/PlayerForm.vue'
+import ShareSheet from '@/components/ShareSheet.vue'
+import PlayerCard from '@/components/cards/PlayerCard.vue'
+import { slug } from '@/lib/share'
 import { api } from '@/lib/api'
 import { fmt, prettyDate } from '@/lib/util'
 import { ROLES, type Player } from '@/lib/types'
@@ -44,6 +47,7 @@ const offline = ref(false)
 const editing = ref(false)
 const shotFilter = ref<'all' | '4' | '6'>('all')
 const openLineup = ref<string | null>(null)
+const sharing = ref(false)
 
 async function load() {
   try {
@@ -242,6 +246,7 @@ const badges = computed(() => {
           {{ s === 'all' ? 'Career' : 'This season' }}
         </button>
       </div>
+      <button class="btn-ghost btn-sm" @click="sharing = true">📤 Card</button>
       <button v-if="auth.isScorer" class="btn-ghost btn-sm" @click="editing = true">Edit</button>
     </div>
 
@@ -357,6 +362,11 @@ const badges = computed(() => {
       </section>
     </template>
 
+    <ShareSheet :open="sharing" title="Player card" :filename="slug(player.name)" @close="sharing = false">
+      <template #default="{ format }">
+        <PlayerCard :player="player" :career="c" :recent-runs="chrono.slice(-10).map((r) => r.stats.runs)" :square="format === 'square'" />
+      </template>
+    </ShareSheet>
     <PlayerForm :open="editing" :player="player" :locked-style="prof?.inLiveMatch" @close="editing = false" @saved="load" />
   </div>
 </template>

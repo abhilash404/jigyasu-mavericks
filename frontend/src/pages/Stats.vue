@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import Avatar from '@/components/Avatar.vue'
+import ShareSheet from '@/components/ShareSheet.vue'
+import LeaderboardCard from '@/components/cards/LeaderboardCard.vue'
+import AwardCard from '@/components/cards/AwardCard.vue'
 import { api } from '@/lib/api'
 import { fmt } from '@/lib/util'
 import { oversText } from '@/engine'
@@ -22,6 +25,7 @@ const season = ref<string>('current')
 const data = ref<Boards | null>(null)
 const offline = ref(false)
 const board = ref('orange')
+const sharing = ref<null | 'board' | 'orange' | 'purple'>(null)
 
 const BOARDS: { key: string; label: string; unit: (e: Entry) => string }[] = [
   { key: 'orange', label: 'Runs', unit: (e) => `${e.value} runs · SR ${fmt(e.stats.strikeRate, 0)}` },
@@ -58,6 +62,8 @@ watch(season, load)
 const orange = computed(() => data.value?.boards.orange?.[0])
 const purple = computed(() => data.value?.boards.purple?.[0])
 const list = computed(() => data.value?.boards[board.value] ?? [])
+const seasonLabel = computed(() => data.value?.season?.name ?? (season.value === 'all' ? 'All time' : 'This season'))
+const boardRows = computed(() => list.value.map((e) => ({ pid: e.player.id, name: e.player.nickname || e.player.name, value: active.value.unit(e).split(' · ')[0] })))
 </script>
 
 <template>
@@ -102,6 +108,11 @@ const list = computed(() => data.value?.boards[board.value] ?? [])
       </RouterLink>
     </section>
 
+    <div v-if="orange || purple" class="grid grid-cols-2 gap-3">
+      <button class="btn-ghost btn-sm" :disabled="!orange" @click="sharing = 'orange'">📤 Orange Cap</button>
+      <button class="btn-ghost btn-sm" :disabled="!purple" @click="sharing = 'purple'">📤 Purple Cap</button>
+    </div>
+
     <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       <button
         v-for="b in BOARDS"
@@ -115,6 +126,33 @@ const list = computed(() => data.value?.boards[board.value] ?? [])
     </div>
     <p v-if="board === 'strikeRate' && data" class="text-xs text-muted">Minimum {{ data.thresholds.minBallsFaced }} balls faced.</p>
     <p v-if="board === 'economy' && data" class="text-xs text-muted">Minimum {{ data.thresholds.minBallsBowled }} balls bowled.</p>
+
+    <button v-if="list.length" class="btn-ghost btn-sm w-full" @click="sharing = 'board'">📤 Share this leaderboard</button>
+    <ShareSheet :open="!!sharing" :title="sharing === 'board' ? 'Leaderboard card' : 'Award card'" :filename="`jigyasu-${sharing}`" @close="sharing = null">
+      <template #default="{ format }">
+        <LeaderboardCard v-if="sharing === 'board'" :title="active.label" :sub="seasonLabel" :rows="boardRows" :square="format === 'square'" />
+        <AwardCard
+          v-else-if="sharing === 'orange' && orange"
+          award="Orange Cap"
+          color="#f28c28"
+          :pid="orange.player.id"
+          :name="orange.player.nickname || orange.player.name"
+          :value="`${orange.value} runs`"
+          :sub="seasonLabel"
+          :square="format === 'square'"
+        />
+        <AwardCard
+          v-else-if="sharing === 'purple' && purple"
+          award="Purple Cap"
+          color="#7b3fb5"
+          :pid="purple.player.id"
+          :name="purple.player.nickname || purple.player.name"
+          :value="`${purple.value} wickets`"
+          :sub="seasonLabel"
+          :square="format === 'square'"
+        />
+      </template>
+    </ShareSheet>
 
     <section class="card divide-y divide-line">
       <p v-if="!list.length" class="p-6 text-center text-muted">Nothing here yet.</p>

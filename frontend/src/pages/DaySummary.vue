@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '@/components/Avatar.vue'
+import ShareSheet from '@/components/ShareSheet.vue'
+import DayCard from '@/components/cards/DayCard.vue'
 import { api } from '@/lib/api'
 import { buildDay } from '@/lib/day'
 import { useSync } from '@/stores/sync'
@@ -18,6 +20,7 @@ const sync = useSync()
 const date = route.params.date as string
 const docs = ref<MatchDoc[]>([])
 const loading = ref(true)
+const sharing = ref(false)
 
 async function load() {
   const byId = new Map<string, MatchDoc>()
@@ -75,6 +78,10 @@ const performers = computed(() => {
     <p v-else-if="!day.matches.length" class="card p-6 text-center text-muted">No matches on this day.</p>
 
     <template v-else>
+      <button v-if="day.done.length" class="btn-primary btn-sm w-full" @click="sharing = true">📤 Share the day</button>
+      <ShareSheet :open="sharing" title="Day card" :filename="`jigyasu-cricket-${date}`" @close="sharing = false">
+        <template #default="{ format }"><DayCard :day="day" :date="date" :square="format === 'square'" /></template>
+      </ShareSheet>
       <!-- stars of the day -->
       <section v-if="day.playerOfDay || day.favOfDay" class="grid grid-cols-2 gap-3">
         <div v-if="day.playerOfDay" class="card bg-ink p-4 text-white">
