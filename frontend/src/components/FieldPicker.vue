@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { angleFromPoint, vectorOf, zoneName } from '@/lib/field'
 
-// Top-down field. The scorer taps where the ball went.
+// Top-down field from the umpire's view (batter at the top). The scorer taps where the ball went.
 const props = defineProps<{ hand?: 'R' | 'L'; runs: number }>()
 const emit = defineEmits<{ pick: [number]; skip: [] }>()
 const svg = ref<SVGSVGElement | null>(null)
@@ -17,7 +17,8 @@ function tap(e: PointerEvent) {
   tapped.value = a
   setTimeout(() => emit('pick', a), 180)
 }
-const offRight = () => (props.hand ?? 'R') === 'R'
+// umpire's view: a right-hander's off side is on the left
+const offRight = () => (props.hand ?? 'R') === 'L'
 </script>
 
 <template>
@@ -31,12 +32,12 @@ const offRight = () => (props.hand ?? 'R') === 'R'
       <circle cx="150" cy="150" r="146" fill="#2f8f4e" />
       <circle cx="150" cy="150" r="146" fill="none" stroke="#fff" stroke-width="3" />
       <circle cx="150" cy="150" r="78" fill="none" stroke="#ffffff88" stroke-width="2" stroke-dasharray="6 6" />
-      <rect x="141" y="110" width="18" height="52" rx="2" fill="#e8d6a8" />
-      <circle cx="150" cy="156" r="5" fill="#141031" />
-      <text x="150" y="26" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">STRAIGHT</text>
+      <rect x="141" y="138" width="18" height="52" rx="2" fill="#e8d6a8" />
+      <circle cx="150" cy="144" r="5" fill="#141031" />
+      <text x="150" y="26" text-anchor="middle" fill="#ffffffaa" font-size="11" font-weight="700">BEHIND</text>
       <text :x="offRight() ? 262 : 38" y="154" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">OFF</text>
       <text :x="offRight() ? 38 : 262" y="154" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">LEG</text>
-      <text x="150" y="286" text-anchor="middle" fill="#ffffffaa" font-size="11" font-weight="700">BEHIND</text>
+      <text x="150" y="286" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">STRAIGHT</text>
       <line
         v-if="tapped !== null"
         x1="150"
