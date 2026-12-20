@@ -11,3 +11,5 @@ backend/*.db
 .env
 .DS_Store
 e2e-shots/
+.neon
+.env.local
