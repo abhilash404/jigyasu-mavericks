@@ -12,7 +12,6 @@ def _list(value: str) -> list[str]:
 @dataclass
 class Settings:
     database_url: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'cricket.db'}")
-    upload_dir: str = os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads"))
     cors_origins: list[str] = field(
         default_factory=lambda: _list(os.getenv("CORS_ORIGINS", "http://localhost:5173"))
     )

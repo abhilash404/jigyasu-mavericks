@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -42,6 +42,16 @@ class Player(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class PlayerPhoto(Base):
+    """Photos live in the database so they survive restarts on free hosting."""
+
+    __tablename__ = "player_photos"
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    content_type: Mapped[str] = mapped_column(String(30))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    version: Mapped[str] = mapped_column(String(20))
 
 
 class Season(Base):
@@ -114,4 +124,4 @@ class Setting(Base):
     value: Mapped[dict] = mapped_column(JSON)
 
 
-__all__ = ["User", "AuthToken", "Player", "Season", "Match", "MatchPlayer", "PlayerMatchStat", "Setting"]
+__all__ = ["User", "AuthToken", "Player", "Season", "Match", "MatchPlayer", "PlayerMatchStat", "Setting", "PlayerPhoto"]

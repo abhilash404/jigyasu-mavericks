@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useData } from '@/stores/data'
 import { initials } from '@/lib/util'
 import { apiUrl } from '@/lib/api'
@@ -8,9 +8,11 @@ const props = withDefaults(defineProps<{ pid?: string | null; name?: string; siz
 const data = useData()
 const player = computed(() => (props.pid ? data.byId.get(props.pid) : undefined))
 const label = computed(() => props.name ?? player.value?.name ?? '?')
+const failed = ref(false)
+watch(() => player.value?.photoUrl, () => (failed.value = false))
 const src = computed(() => {
   const u = player.value?.photoUrl
-  if (!u) return null
+  if (!u || failed.value) return null
   return u.startsWith('blob:') ? u : apiUrl(u)
 })
 // stable colour per player
@@ -27,6 +29,7 @@ const bg = computed(() => {
     v-if="src"
     :src="src"
     :alt="label"
+    @error="failed = true"
     class="shrink-0 rounded-full object-cover bg-beige"
     :style="{ width: `${size}px`, height: `${size}px` }"
   />

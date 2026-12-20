@@ -11,8 +11,10 @@ class Base(DeclarativeBase):
 
 
 def _make_engine(url: str):
-    if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://"):]
+    # accept the connection string exactly as Neon / Render give it
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix):]
     kwargs = {"check_same_thread": False} if url.startswith("sqlite") else {}
     return create_engine(url, connect_args=kwargs, pool_pre_ping=True)
 

@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,12 +9,30 @@ from fastapi.staticfiles import StaticFiles
 
 from . import routes_admin, routes_auth, routes_matches, routes_players, routes_stats
 from .config import BASE_DIR, settings
-from .db import init_db
+from .auth import hash_password
+from .db import SessionLocal, init_db
+from .models import User
+
+
+def bootstrap_admin() -> None:
+    """On a fresh deploy, create the first admin from ADMIN_USERNAME / ADMIN_PASSWORD."""
+    username, password = os.getenv("ADMIN_USERNAME"), os.getenv("ADMIN_PASSWORD")
+    if not username or not password:
+        return
+    db = SessionLocal()
+    try:
+        if db.query(User).count() == 0:
+            name = os.getenv("ADMIN_NAME", username)
+            db.add(User(username=username.strip().lower(), name=name, password_hash=hash_password(password), role="admin"))
+            db.commit()
+    finally:
+        db.close()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    bootstrap_admin()
     yield
 
 
@@ -35,9 +54,6 @@ def health() -> dict:
 
 for module in (routes_auth, routes_players, routes_matches, routes_stats, routes_admin):
     app.include_router(module.router)
-
-Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
 # In production the built frontend (frontend/dist) is served by this same app.
 DIST = Path(settings.frontend_dist) if settings.frontend_dist else BASE_DIR.parent / "frontend" / "dist"

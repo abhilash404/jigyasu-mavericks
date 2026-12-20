@@ -3,7 +3,6 @@ import tempfile
 
 _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
-os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["FRONTEND_DIST"] = f"{_tmp}/nodist"
 
 import pytest  # noqa: E402

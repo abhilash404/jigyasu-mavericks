@@ -3,7 +3,7 @@ uvicorn==0.58.0
 SQLAlchemy==2.1.10
 pydantic==2.14.4
 python-multipart==0.0.37
-# for Postgres in production also install: psycopg[binary]
+psycopg[binary]==3.2.12  # Postgres in production
 # dev / tests
 pytest==9.2.0
 httpx==0.29.0

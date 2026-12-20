@@ -32,7 +32,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/, /^\/uploads/],
+        navigateFallbackDenylist: [/^\/api/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
@@ -40,7 +40,7 @@ export default defineConfig({
             options: { cacheName: 'fonts', expiration: { maxEntries: 20 } },
           },
           {
-            urlPattern: /\/uploads\/.*/,
+            urlPattern: /\/api\/players\/[^/]+\/photo/,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'photos', expiration: { maxEntries: 300 } },
           },
@@ -52,7 +52,6 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': 'http://127.0.0.1:8000',
-      '/uploads': 'http://127.0.0.1:8000',
     },
   },
   test: {

@@ -22,6 +22,32 @@ npm run dev        # http://localhost:5173, proxies /api to the backend
 npm test           # engine unit tests
 ```
 
+## Tests
+
+```bash
+cd frontend && npm test            # scoring engine unit tests (Vitest)
+cd backend && .venv/Scripts/python -m pytest   # API tests
+```
+
+End-to-end checks (need both dev servers running and an `admin` / `admin123` account):
+`node e2e/full.mjs`, `e2e/offline-lock.mjs`, `e2e/superover.mjs`, `e2e/cards.mjs`, `e2e/photo.mjs`
+(first run `npx playwright install chromium`). Screenshots go to the folder passed as the first argument.
+
+## Deploy (free)
+
+One Render web service runs FastAPI and serves the built app. The data lives in a free Neon Postgres.
+Photos are stored in the database, so nothing is lost when the free server restarts.
+
+1. **Database:** create a free project at neon.tech and copy its connection string (`postgresql://…`).
+2. **Code:** push this repository to GitHub.
+3. **App:** on render.com choose *New → Blueprint*, pick the repository (it reads `render.yaml`), and fill in:
+   - `DATABASE_URL`: the Neon connection string, pasted as it is.
+   - `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAME`: the first admin. They are created on the first start only, while there are no accounts.
+4. **Keep-alive:** free Render apps sleep after 15 minutes with no visitors, and the first visit after that takes about a minute.
+   `.github/workflows/keepalive.yml` pings the app every 10 minutes. In GitHub, set the repository variable `APP_URL` to the Render address
+   (Settings → Secrets and variables → Actions → Variables).
+5. Open the Render address on a phone, log in, and *Add to Home screen* to install it.
+
 ## Rules (decided with the admin, Dec 2026)
 
 These override the original plan PDF where they differ.

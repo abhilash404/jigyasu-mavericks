@@ -1,14 +1,13 @@
 import uuid
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from .auth import current_user
-from .config import settings
 from .db import get_db
-from .models import Match, MatchPlayer, Player, User
+from .models import Match, MatchPlayer, Player, PlayerPhoto, User
 
 router = APIRouter(prefix="/api")
 
@@ -87,14 +86,23 @@ async def upload_photo(
     data = await file.read()
     if len(data) > 2_000_000:
         raise HTTPException(400, "Photo is too large (max 2 MB)")
-    ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[file.content_type]
-    name = f"{player_id}-{uuid.uuid4().hex[:8]}.{ext}"
-    folder = Path(settings.upload_dir)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / name).write_bytes(data)
-    if p.photo_url and p.photo_url.startswith("/uploads/"):
-        old = folder / p.photo_url.removeprefix("/uploads/")
-        old.unlink(missing_ok=True)
-    p.photo_url = f"/uploads/{name}"
+    version = uuid.uuid4().hex[:8]
+    photo = db.get(PlayerPhoto, player_id)
+    if photo is None:
+        photo = PlayerPhoto(player_id=player_id)
+        db.add(photo)
+    photo.content_type = file.content_type
+    photo.data = data
+    photo.version = version
+    p.photo_url = f"/api/players/{player_id}/photo?v={version}"
     db.commit()
     return player_out(p)
+
+
+@router.get("/players/{player_id}/photo")
+def get_photo(player_id: str, db: Session = Depends(get_db)):
+    photo = db.get(PlayerPhoto, player_id)
+    if not photo:
+        raise HTTPException(404, "No photo")
+    # the URL carries a version, so it can be cached for a long time
+    return Response(photo.data, media_type=photo.content_type, headers={"Cache-Control": "public, max-age=31536000"})

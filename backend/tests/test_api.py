@@ -50,6 +50,16 @@ def test_player_upsert_defaults(client):
     assert len(client.get("/api/players").json()) == 1
 
 
+def test_photo_upload_is_stored_in_db(client):
+    h = login(client, "sam")
+    client.put("/api/players/p1", headers=h, json={"name": "Asha"})
+    r = client.post("/api/players/p1/photo", headers=h, files={"file": ("a.jpg", b"\xff\xd8fakejpeg", "image/jpeg")})
+    url = r.json()["photoUrl"]
+    assert url.startswith("/api/players/p1/photo?v=")
+    got = client.get(url)
+    assert got.status_code == 200 and got.content == b"\xff\xd8fakejpeg"
+
+
 def test_bat_hand_locked_during_live_match(client):
     h = login(client, "sam")
     client.put("/api/players/p1", headers=h, json={"name": "Asha"})
