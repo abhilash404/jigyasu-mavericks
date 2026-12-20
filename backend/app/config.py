@@ -17,6 +17,7 @@ class Settings:
         default_factory=lambda: _list(os.getenv("CORS_ORIGINS", "http://localhost:5173"))
     )
     token_days: int = int(os.getenv("TOKEN_DAYS", "60"))
+    frontend_dist: str = os.getenv("FRONTEND_DIST", "")
 
 
 settings = Settings()
