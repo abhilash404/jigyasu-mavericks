@@ -1,7 +1,8 @@
 // Helpers to find matches: the scorer's local copies first, then the server.
 
 import { api } from './api'
-import type { MatchDoc } from '@/engine'
+import { deriveMatch, type MatchDoc } from '@/engine'
+import { summarize } from './matchPayload'
 import type { MatchBrief } from './types'
 import { useSync } from '@/stores/sync'
 
@@ -45,4 +46,42 @@ export async function latestMatch(): Promise<MatchDoc | null> {
   }
   candidates.sort((a, b) => b.createdAt - a.createdAt)
   return candidates[0] ?? null
+}
+
+/**
+ * Match list. For a scorer, matches on this phone that the server has not
+ * seen yet (or has an older copy of) are merged in, flagged `local`.
+ */
+export async function listMatches(query = ''): Promise<{ items: (MatchBrief & { local?: boolean })[]; offline: boolean }> {
+  const sync = useSync()
+  let items: (MatchBrief & { local?: boolean })[] = []
+  let offline = false
+  try {
+    items = await api<MatchBrief[]>(`/matches${query}`)
+  } catch {
+    offline = true
+  }
+  const params = new URLSearchParams(query.replace(/^\?/, ''))
+  const date = params.get('date')
+  for (const id of await sync.localMatchIds()) {
+    const doc = await sync.getLocalMatch(id)
+    if (!doc || (date && doc.date !== date)) continue
+    const existing = items.find((i) => i.id === id)
+    if (existing && existing.rev >= doc.rev) continue
+    const state = deriveMatch(doc)
+    const brief = {
+      id,
+      date: doc.date,
+      status: state.status,
+      title: doc.title ?? null,
+      result: state.result?.text ?? null,
+      summary: summarize(doc, state),
+      rev: doc.rev,
+      local: true,
+    }
+    if (existing) Object.assign(existing, brief)
+    else items.push(brief)
+  }
+  items.sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1))
+  return { items, offline }
 }

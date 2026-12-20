@@ -80,7 +80,7 @@ function setFav(pid: string) {
     <div v-if="state.status === 'break' && next" class="card border-yellow bg-yellow/20 p-4 text-center">
       <div class="text-lg font-black">{{ name(next.batting) }} need {{ next.target }} to win</div>
       <div class="text-sm text-muted">
-        {{ next.superOver ? 'Super over: 1 over, 2 wickets' : `${doc.rules.overs} overs` }}
+        {{ next.superOver ? 'Super over: 1 over, 2 wickets' : `${doc.rules.overs} over${doc.rules.overs === 1 ? '' : 's'}` }}
       </div>
     </div>
 
