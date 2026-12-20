@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { ChartConfiguration } from 'chart.js'
 import Avatar from '@/components/Avatar.vue'
+import SkelBlock from '@/components/skeleton/SkelBlock.vue'
 import ChartBox from '@/components/ChartBox.vue'
 import WagonWheel from '@/components/WagonWheel.vue'
 import PlayerForm from '@/components/PlayerForm.vue'
@@ -214,7 +215,17 @@ const badges = computed(() => {
 
 <template>
   <div v-if="!player && offline" class="card p-8 text-center text-muted">You're offline.</div>
-  <div v-else-if="!player" class="p-8 text-center text-muted">Loading…</div>
+  <div v-else-if="!player" class="space-y-4" aria-busy="true">
+    <div class="card overflow-hidden">
+      <div class="flex items-center gap-4 bg-ink p-4">
+        <div class="h-[76px] w-[76px] shrink-0 animate-pulse rounded-full bg-white/15" />
+        <div class="flex-1 space-y-2"><div class="h-6 w-2/3 animate-pulse rounded bg-white/15" /><div class="h-4 w-1/2 animate-pulse rounded bg-white/10" /></div>
+      </div>
+      <div class="grid grid-cols-4 gap-3 p-3"><div v-for="i in 4" :key="i" class="skel h-10" /></div>
+    </div>
+    <SkelBlock :height="120" />
+    <SkelBlock :height="200" />
+  </div>
   <div v-else class="space-y-4">
     <!-- header -->
     <section class="card overflow-hidden">
@@ -228,7 +239,8 @@ const badges = computed(() => {
           <div class="text-sm text-white/70">{{ player.batHand === 'L' ? 'Left' : 'Right' }}-hand bat · {{ player.bowlStyle }}</div>
         </div>
       </div>
-      <div class="grid grid-cols-4 divide-x divide-line text-center">
+      <div v-if="!prof && !offline" class="grid grid-cols-4 gap-3 p-3"><div v-for="i in 4" :key="i" class="skel h-10" /></div>
+      <div v-else class="grid grid-cols-4 divide-x divide-line text-center">
         <div class="py-3"><div class="text-xl font-black">{{ c?.matches ?? 0 }}</div><div class="text-xs text-muted">Matches</div></div>
         <div class="py-3"><div class="text-xl font-black">{{ c?.runs ?? 0 }}</div><div class="text-xs text-muted">Runs</div></div>
         <div class="py-3"><div class="text-xl font-black">{{ c?.wickets ?? 0 }}</div><div class="text-xs text-muted">Wickets</div></div>
@@ -250,6 +262,11 @@ const badges = computed(() => {
       <button v-if="auth.isScorer" class="btn-ghost btn-sm" @click="editing = true">Edit</button>
     </div>
 
+    <div v-if="!prof && !offline" class="space-y-4">
+      <SkelBlock :height="120" />
+      <SkelBlock :height="120" />
+      <SkelBlock :height="200" />
+    </div>
     <p v-if="offline" class="text-sm text-muted">Offline: stats need a connection.</p>
     <p v-else-if="c && !c.matches" class="card p-6 text-center text-muted">No completed matches yet.</p>
 

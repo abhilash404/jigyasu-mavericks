@@ -335,7 +335,10 @@ async function startInnings(o: { striker: string; nonStriker: string; bowler: st
       </div>
     </header>
 
-    <div v-if="loading" class="p-8 text-center text-muted">Loading…</div>
+    <div v-if="loading" class="mx-auto max-w-lg space-y-3 px-3 pt-3" aria-busy="true">
+      <div class="card space-y-3 p-4"><div class="skel h-5 w-2/3" /><div class="skel h-5 w-1/2" /><div class="skel h-5 w-3/5" /></div>
+      <div class="grid grid-cols-4 gap-2"><div v-for="i in 12" :key="i" class="skel h-[4.6rem] !rounded-2xl" /></div>
+    </div>
     <div v-else-if="!doc" class="p-8 text-center text-muted">Match not found on this phone or the server.</div>
 
     <main v-else class="mx-auto max-w-lg px-3 pt-3 pb-8">

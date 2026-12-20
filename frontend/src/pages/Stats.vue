@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import Avatar from '@/components/Avatar.vue'
+import SkelRows from '@/components/skeleton/SkelRows.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
 import LeaderboardCard from '@/components/cards/LeaderboardCard.vue'
 import AwardCard from '@/components/cards/AwardCard.vue'
@@ -84,7 +85,15 @@ const boardRows = computed(() => list.value.map((e) => ({ pid: e.player.id, name
       {{ data.matches }} match{{ data.matches === 1 ? '' : 'es' }}
     </p>
 
-    <section class="grid grid-cols-2 gap-3">
+    <section v-if="!data && !offline" class="grid grid-cols-2 gap-3">
+      <div v-for="i in 2" :key="i" class="card overflow-hidden">
+        <div class="skel h-8 w-full !rounded-none" />
+        <div class="flex flex-col items-center gap-2 p-3">
+          <div class="skel h-14 w-14 !rounded-full" /><div class="skel h-4 w-3/4" /><div class="skel h-7 w-12" /><div class="skel h-3 w-1/2" />
+        </div>
+      </div>
+    </section>
+    <section v-else class="grid grid-cols-2 gap-3">
       <RouterLink :to="orange ? `/players/${orange.player.id}` : '/stats'" class="card overflow-hidden">
         <div class="bg-[#f28c28] px-3 py-2 text-xs font-black tracking-wider text-white">🧢 ORANGE CAP</div>
         <div v-if="orange" class="p-3 text-center">
@@ -153,7 +162,8 @@ const boardRows = computed(() => list.value.map((e) => ({ pid: e.player.id, name
       </template>
     </ShareSheet>
 
-    <section class="card divide-y divide-line">
+    <SkelRows v-if="!data && !offline" :count="6" :avatar="38" />
+    <section v-else class="card divide-y divide-line">
       <p v-if="!list.length" class="p-6 text-center text-muted">Nothing here yet.</p>
       <RouterLink v-for="(e, i) in list" :key="e.player.id" :to="`/players/${e.player.id}`" class="flex items-center gap-3 px-4 py-3">
         <span class="w-6 text-center font-black" :class="i === 0 ? 'text-red' : 'text-muted'">{{ i + 1 }}</span>

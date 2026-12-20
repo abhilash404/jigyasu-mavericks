@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import Sheet from '@/components/Sheet.vue'
 import { useSync } from '@/stores/sync'
 import Avatar from '@/components/Avatar.vue'
+import SkelBlock from '@/components/skeleton/SkelBlock.vue'
+import SkelRows from '@/components/skeleton/SkelRows.vue'
 import ChartBox from '@/components/ChartBox.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
 import MatchResultCard from '@/components/cards/MatchResultCard.vue'
@@ -171,7 +173,19 @@ const yetToBat = computed(() => {
 
 <template>
   <div v-if="notFound" class="card p-8 text-center text-muted">Match not found.</div>
-  <div v-else-if="!doc || !state" class="p-8 text-center text-muted">Loading…</div>
+  <div v-else-if="!doc || !state" class="space-y-4" aria-busy="true">
+    <div class="card overflow-hidden">
+      <div class="space-y-3 bg-ink p-4">
+        <div class="h-3 w-32 animate-pulse rounded bg-white/15" />
+        <div class="flex justify-between"><div class="h-6 w-24 animate-pulse rounded bg-white/15" /><div class="h-7 w-20 animate-pulse rounded bg-white/15" /></div>
+        <div class="flex justify-between"><div class="h-6 w-24 animate-pulse rounded bg-white/15" /><div class="h-7 w-20 animate-pulse rounded bg-white/15" /></div>
+      </div>
+      <div class="p-3"><div class="skel h-4 w-48" /></div>
+    </div>
+    <div class="skel h-10 w-full !rounded-full" />
+    <SkelRows :count="5" :avatar="0" />
+    <SkelBlock :height="140" />
+  </div>
   <div v-else class="space-y-4">
     <!-- hero -->
     <section class="card overflow-hidden">

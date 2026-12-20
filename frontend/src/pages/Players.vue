@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Avatar from '@/components/Avatar.vue'
 import PlayerForm from '@/components/PlayerForm.vue'
+import SkelRows from '@/components/skeleton/SkelRows.vue'
 import { useData } from '@/stores/data'
 import { useAuth } from '@/stores/auth'
 import { ROLES } from '@/lib/types'
@@ -31,7 +32,8 @@ const list = computed(() => {
       <button v-if="auth.isScorer" class="btn-primary btn-sm" @click="showForm = true">+ Add player</button>
     </div>
     <input v-model="q" class="input mb-3" placeholder="Search players" />
-    <div v-if="!list.length" class="card p-6 text-center text-muted">
+    <SkelRows v-if="!data.fetched && !data.players.length" :count="8" :avatar="44" :value="false" />
+    <div v-else-if="!list.length" class="card p-6 text-center text-muted">
       {{ data.players.length ? 'No one matches that search.' : 'No players yet.' }}
     </div>
     <div class="card divide-y divide-line">

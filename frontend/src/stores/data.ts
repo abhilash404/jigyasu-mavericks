@@ -17,6 +17,8 @@ export const useData = defineStore('data', {
     players: [] as Player[],
     settings: DEFAULT_SETTINGS as AppSettings,
     loaded: false,
+    /** first attempt to reach the server has finished (online or not) */
+    fetched: false,
   }),
   getters: {
     byId: (s) => new Map(s.players.map((p) => [p.id, p])),
@@ -61,6 +63,8 @@ export const useData = defineStore('data', {
         await set('settings', JSON.parse(JSON.stringify(settings)))
       } catch {
         /* offline: keep cache */
+      } finally {
+        this.fetched = true
       }
     },
     /** Saves on the phone first, then queues the upload. */

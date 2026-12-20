@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import MatchCard from '@/components/MatchCard.vue'
 import Avatar from '@/components/Avatar.vue'
+import SkelMatchCard from '@/components/skeleton/SkelMatchCard.vue'
 import { useAuth } from '@/stores/auth'
 import { listMatches } from '@/lib/matches'
 import { cachedApi } from '@/lib/api'
@@ -48,6 +49,20 @@ const purple = computed(() => caps.value?.boards?.purple?.[0])
 <template>
   <div class="space-y-5">
     <RouterLink v-if="auth.isScorer" to="/new" class="btn-primary w-full py-4 text-lg shadow-md">+ New match</RouterLink>
+
+    <template v-if="loading">
+      <div class="grid grid-cols-2 gap-3">
+        <div v-for="i in 2" :key="i" class="card overflow-hidden">
+          <div class="skel h-7 w-full !rounded-none" />
+          <div class="flex items-center gap-2 p-3">
+            <div class="skel h-9 w-9 shrink-0 !rounded-full" />
+            <div class="flex-1 space-y-1.5"><div class="skel h-4 w-3/4" /><div class="skel h-3 w-1/2" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="skel h-5 w-28" />
+      <SkelMatchCard :count="3" />
+    </template>
 
     <p v-if="offline" class="rounded-xl bg-yellow/30 px-4 py-2 text-sm font-semibold">
       You're offline. Showing what's saved on this phone.

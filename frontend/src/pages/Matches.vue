@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import MatchCard from '@/components/MatchCard.vue'
+import SkelMatchCard from '@/components/skeleton/SkelMatchCard.vue'
 import { listMatches } from '@/lib/matches'
 import { prettyDate } from '@/lib/util'
 import type { MatchBrief } from '@/lib/types'
@@ -31,7 +32,7 @@ const byDay = computed(() => {
   <div>
     <span class="chip">All games</span>
     <h1 class="mt-2 mb-4 text-2xl">Matches</h1>
-    <p v-if="loading" class="text-muted">Loading…</p>
+    <div v-if="loading" class="space-y-2"><div class="skel h-5 w-40" /><SkelMatchCard :count="4" /></div>
     <p v-else-if="!matches.length" class="card p-6 text-center text-muted">No matches yet.</p>
     <section v-for="g in byDay" :key="g.date" class="mb-6">
       <div class="mb-2 flex items-center justify-between">

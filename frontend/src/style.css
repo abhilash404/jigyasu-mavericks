@@ -65,3 +65,24 @@ h1, h2, h3 {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Skeleton placeholders (YouTube-style shimmer) shown while data loads */
+@utility skel {
+  @apply rounded-md;
+  background: linear-gradient(90deg, #ece6df 25%, #f7f2ec 45%, #ece6df 65%);
+  background-size: 300% 100%;
+  animation: skel-shimmer 1.3s ease-in-out infinite;
+}
+@keyframes skel-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}

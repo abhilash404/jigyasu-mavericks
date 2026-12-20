@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { cachedApi } from '@/lib/api'
 import { prettyDate } from '@/lib/util'
+import SkelRows from '@/components/skeleton/SkelRows.vue'
 
 const days = ref<{ date: string; matches: number; completed: number; live: number }[]>([])
 const loading = ref(true)
@@ -23,7 +24,7 @@ onMounted(async () => {
   <div>
     <span class="chip">Match days</span>
     <h1 class="mt-2 mb-4 text-2xl">Days</h1>
-    <p v-if="loading" class="text-muted">Loading…</p>
+    <SkelRows v-if="loading" :count="5" :avatar="56" :value="false" />
     <p v-else-if="offline" class="card p-6 text-center text-muted">You're offline.</p>
     <p v-else-if="!days.length" class="card p-6 text-center text-muted">No match days yet.</p>
     <div class="space-y-3">

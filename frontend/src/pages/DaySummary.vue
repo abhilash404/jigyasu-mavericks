@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '@/components/Avatar.vue'
+import SkelBlock from '@/components/skeleton/SkelBlock.vue'
+import SkelRows from '@/components/skeleton/SkelRows.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
 import DayCard from '@/components/cards/DayCard.vue'
 import { cachedApi } from '@/lib/api'
@@ -72,13 +74,18 @@ const performers = computed(() => {
     <div>
       <span class="chip">Day summary</span>
       <h1 class="mt-2 text-2xl">{{ prettyDate(date) }}</h1>
-      <p class="text-muted">
+      <div v-if="loading" class="skel mt-1 h-4 w-24" />
+      <p v-else class="text-muted">
         {{ day.matches.length }} match{{ day.matches.length === 1 ? '' : 'es' }}
         <template v-if="day.matches.length !== day.done.length"> · {{ day.matches.length - day.done.length }} still going</template>
       </p>
     </div>
 
-    <p v-if="loading" class="text-muted">Loading…</p>
+    <div v-if="loading" class="space-y-4">
+      <div class="grid grid-cols-2 gap-3"><SkelBlock :height="110" :title="false" /><SkelBlock :height="110" :title="false" /></div>
+      <SkelRows :count="3" :avatar="0" />
+      <SkelRows :count="4" :avatar="36" />
+    </div>
     <p v-else-if="!day.matches.length" class="card p-6 text-center text-muted">No matches on this day.</p>
 
     <template v-else>
