@@ -1,7 +1,11 @@
 # Free hosting sleeps after a while with no visitors. This pings the app so
-# it is awake on match days. Set the APP_URL repository variable
+# it is awake when people open it. Set the APP_URL repository variable
 # (Settings > Secrets and variables > Actions > Variables), e.g.
 # https://jigyasu-cricket.onrender.com
+#
+# On Saturdays (match day, 06:00-22:00 IST) the ping also wakes the database,
+# which otherwise pauses after 5 idle minutes on Neon's free plan. The rest of
+# the week it doesn't, to stay well inside Neon's free monthly compute.
 name: keep-alive
 on:
   schedule:
@@ -12,4 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping health endpoint
-        run: curl -fsS --max-time 60 "${{ vars.APP_URL }}/api/health" || echo "ping failed (app may be waking up)"
+        run: |
+          day=$(date -u +%u)          # 6 = Saturday
+          hour=$(date -u +%H)         # IST = UTC + 5:30
+          q=""
+          if [ "$day" = "6" ] && [ "$hour" -ge 0 ] && [ "$hour" -lt 17 ]; then q="?db=1"; fi
+          curl -fsS --max-time 60 "${{ vars.APP_URL }}/api/health$q" || echo "ping failed (app may be waking up)"

@@ -1,6 +1,6 @@
 // Helpers to find matches: the scorer's local copies first, then the server.
 
-import { api } from './api'
+import { api, cachedApi } from './api'
 import { deriveMatch, type MatchDoc } from '@/engine'
 import { summarize } from './matchPayload'
 import type { MatchBrief } from './types'
@@ -52,15 +52,24 @@ export async function latestMatch(): Promise<MatchDoc | null> {
  * Match list. For a scorer, matches on this phone that the server has not
  * seen yet (or has an older copy of) are merged in, flagged `local`.
  */
-export async function listMatches(query = ''): Promise<{ items: (MatchBrief & { local?: boolean })[]; offline: boolean }> {
-  const sync = useSync()
-  let items: (MatchBrief & { local?: boolean })[] = []
-  let offline = false
+type Listed = { items: (MatchBrief & { local?: boolean })[]; offline: boolean }
+
+export async function listMatches(query = '', onEarly?: (r: Listed) => void): Promise<Listed> {
+  let result: Listed = { items: [], offline: true }
   try {
-    items = await api<MatchBrief[]>(`/matches${query}`)
+    await cachedApi<MatchBrief[]>(`/matches${query}`, async (server, fromCache) => {
+      const merged = await mergeLocal(query, server.map((m) => ({ ...m })))
+      result = { items: merged, offline: fromCache }
+      if (fromCache) onEarly?.(result)
+    })
   } catch {
-    offline = true
+    result = { items: await mergeLocal(query, []), offline: true }
   }
+  return result
+}
+
+async function mergeLocal(query: string, items: (MatchBrief & { local?: boolean })[]) {
+  const sync = useSync()
   const params = new URLSearchParams(query.replace(/^\?/, ''))
   const date = params.get('date')
   for (const id of await sync.localMatchIds()) {
@@ -83,5 +92,5 @@ export async function listMatches(query = ''): Promise<{ items: (MatchBrief & { 
     else items.push(brief)
   }
   items.sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1))
-  return { items, offline }
+  return items
 }

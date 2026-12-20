@@ -4,7 +4,7 @@ import Avatar from '@/components/Avatar.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
 import LeaderboardCard from '@/components/cards/LeaderboardCard.vue'
 import AwardCard from '@/components/cards/AwardCard.vue'
-import { api } from '@/lib/api'
+import { cachedApi } from '@/lib/api'
 import { fmt } from '@/lib/util'
 import { oversText } from '@/engine'
 
@@ -43,18 +43,17 @@ const active = computed(() => BOARDS.find((b) => b.key === board.value)!)
 
 async function load() {
   try {
-    data.value = await api<Boards>(`/stats/leaderboards?season=${season.value}`)
-    offline.value = false
+    await cachedApi<Boards>(`/stats/leaderboards?season=${season.value}`, (d) => {
+      data.value = d
+      offline.value = false
+    })
   } catch {
     offline.value = true
   }
 }
-onMounted(async () => {
-  try {
-    seasons.value = await api('/seasons')
-  } catch {
-    /* offline */
-  }
+onMounted(() => {
+  // seasons and leaderboards load at the same time
+  cachedApi<typeof seasons.value>('/seasons', (d) => (seasons.value = d)).catch(() => {})
   load()
 })
 watch(season, load)

@@ -25,7 +25,7 @@ import {
   type MatchState,
 } from '@/engine'
 import { pointsInputOf } from '@/engine/stats'
-import { api } from '@/lib/api'
+import { api, cachedApi } from '@/lib/api'
 import { loadMatch, type FullMatch } from '@/lib/matches'
 import { pointsFor } from '@/lib/matchPayload'
 import { dismissalText, wormPoints } from '@/lib/scorecard'
@@ -66,8 +66,17 @@ async function load() {
     return
   }
   try {
-    meta.value = await api<FullMatch>(`/matches/${id}`)
-    doc.value = meta.value.doc
+    // first load shows the saved copy at once; live polling always goes to the server
+    const fetchOnce = async () => {
+      meta.value = await api<FullMatch>(`/matches/${id}`)
+      doc.value = meta.value.doc
+    }
+    if (doc.value) await fetchOnce()
+    else
+      await cachedApi<FullMatch>(`/matches/${id}`, (m) => {
+        meta.value = m
+        doc.value = m.doc
+      })
   } catch {
     if (!doc.value) notFound.value = true
   }

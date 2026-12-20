@@ -9,7 +9,7 @@ import PlayerForm from '@/components/PlayerForm.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
 import PlayerCard from '@/components/cards/PlayerCard.vue'
 import { slug } from '@/lib/share'
-import { api } from '@/lib/api'
+import { cachedApi } from '@/lib/api'
 import { fmt, prettyDate } from '@/lib/util'
 import { ROLES, type Player } from '@/lib/types'
 import { WICKET_LABEL, oversText, type PlayerMatchStats, type WicketType } from '@/engine'
@@ -51,7 +51,7 @@ const sharing = ref(false)
 
 async function load() {
   try {
-    prof.value = await api<Profile>(`/players/${id.value}/profile?season=${season.value}`)
+    await cachedApi<Profile>(`/players/${id.value}/profile?season=${season.value}`, (d) => (prof.value = d))
     offline.value = false
   } catch {
     offline.value = true

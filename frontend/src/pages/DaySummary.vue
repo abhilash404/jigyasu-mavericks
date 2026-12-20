@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import Avatar from '@/components/Avatar.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
 import DayCard from '@/components/cards/DayCard.vue'
-import { api } from '@/lib/api'
+import { cachedApi } from '@/lib/api'
 import { buildDay } from '@/lib/day'
 import { useSync } from '@/stores/sync'
 import { useData } from '@/stores/data'
@@ -23,12 +23,16 @@ const loading = ref(true)
 const sharing = ref(false)
 
 async function load() {
-  const byId = new Map<string, MatchDoc>()
   try {
-    for (const m of await api<FullMatch[]>(`/days/${date}`)) byId.set(m.id, m.doc)
+    await cachedApi<FullMatch[]>(`/days/${date}`, (list) => merge(list))
   } catch {
-    /* offline */
+    await merge([])
   }
+}
+
+async function merge(list: FullMatch[]) {
+  const byId = new Map<string, MatchDoc>()
+  for (const m of list) byId.set(m.id, m.doc)
   if (auth.isScorer) {
     for (const id of await sync.localMatchIds()) {
       const d = await sync.getLocalMatch(id)

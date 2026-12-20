@@ -28,6 +28,17 @@ def test_health_and_public_reads(client):
     assert client.get("/api/matches").json() == []
 
 
+def test_health_db_ping_gzip_and_timing(client):
+    r = client.get("/api/health?db=1")
+    assert r.json() == {"ok": True}
+    assert r.headers["server-timing"].startswith("app;dur=")
+    h = login(client, "sam")
+    for i in range(30):
+        client.put(f"/api/players/p{i}", headers=h, json={"name": f"Player number {i}"})
+    big = client.get("/api/players", headers={"Accept-Encoding": "gzip"})
+    assert big.headers.get("content-encoding") == "gzip"
+
+
 def test_login_and_me(client):
     assert client.post("/api/auth/login", json={"username": "admin", "password": "nope"}).status_code == 401
     h = login(client, "admin")

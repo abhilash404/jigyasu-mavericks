@@ -8,7 +8,12 @@ import type { MatchBrief } from '@/lib/types'
 const matches = ref<(MatchBrief & { local?: boolean })[]>([])
 const loading = ref(true)
 onMounted(async () => {
-  matches.value = (await listMatches('?limit=300')).items
+  matches.value = (
+    await listMatches('?limit=300', (early) => {
+      matches.value = early.items
+      loading.value = false
+    })
+  ).items
   loading.value = false
 })
 const byDay = computed(() => {

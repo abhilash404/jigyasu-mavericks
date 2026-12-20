@@ -4,7 +4,7 @@ import MatchCard from '@/components/MatchCard.vue'
 import Avatar from '@/components/Avatar.vue'
 import { useAuth } from '@/stores/auth'
 import { listMatches } from '@/lib/matches'
-import { api } from '@/lib/api'
+import { cachedApi } from '@/lib/api'
 import { prettyDate, todayIST } from '@/lib/util'
 import type { MatchBrief } from '@/lib/types'
 
@@ -15,15 +15,18 @@ const caps = ref<any>(null)
 const loading = ref(true)
 
 async function load() {
-  const res = await listMatches('?limit=30')
-  matches.value = res.items
-  offline.value = res.offline
-  loading.value = false
-  try {
-    caps.value = await api('/stats/leaderboards?season=current')
-  } catch {
-    /* offline */
-  }
+  // both requests at once; saved copies show immediately
+  await Promise.all([
+    listMatches('?limit=30', (early) => {
+      matches.value = early.items
+      loading.value = false
+    }).then((res) => {
+      matches.value = res.items
+      offline.value = res.offline
+      loading.value = false
+    }),
+    cachedApi('/stats/leaderboards?season=current', (d) => (caps.value = d)).catch(() => {}),
+  ])
 }
 let timer: ReturnType<typeof setInterval>
 onMounted(() => {

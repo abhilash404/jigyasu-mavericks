@@ -1,3 +1,4 @@
+import { get as idbGet, set as idbSet } from 'idb-keyval'
 // Small fetch wrapper for the FastAPI backend.
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
@@ -62,4 +63,30 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   }
   if (!res.ok) throw new ApiError(res.status, data)
   return data as T
+}
+
+/**
+ * Show-then-refresh: calls `onData` with the copy saved on this phone first
+ * (if any), then again with fresh data from the server, and saves that copy.
+ * Throws only when there is neither a saved copy nor a connection.
+ */
+export async function cachedApi<T>(path: string, onData: (data: T, fromCache: boolean) => void): Promise<void> {
+  const key = `api:${path}`
+  let hadCache = false
+  try {
+    const saved = await idbGet<T>(key)
+    if (saved !== undefined) {
+      hadCache = true
+      onData(saved, true)
+    }
+  } catch {
+    /* storage blocked */
+  }
+  try {
+    const fresh = await api<T>(path)
+    onData(fresh, false)
+    idbSet(key, fresh).catch(() => {})
+  } catch (e) {
+    if (!hadCache) throw e
+  }
 }

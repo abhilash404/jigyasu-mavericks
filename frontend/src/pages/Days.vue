@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { api } from '@/lib/api'
+import { cachedApi } from '@/lib/api'
 import { prettyDate } from '@/lib/util'
 
 const days = ref<{ date: string; matches: number; completed: number; live: number }[]>([])
@@ -8,7 +8,10 @@ const loading = ref(true)
 const offline = ref(false)
 onMounted(async () => {
   try {
-    days.value = await api('/days')
+    await cachedApi<typeof days.value>('/days', (d) => {
+      days.value = d
+      loading.value = false
+    })
   } catch {
     offline.value = true
   }
