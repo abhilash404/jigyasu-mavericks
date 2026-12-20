@@ -2,6 +2,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '@/components/Avatar.vue'
+import ChartBox from '@/components/ChartBox.vue'
+import WagonWheel from '@/components/WagonWheel.vue'
+import type { ChartConfiguration } from 'chart.js'
 import {
   ballLabel,
   currentOverBalls,
@@ -19,7 +22,7 @@ import { pointsInputOf } from '@/engine/stats'
 import { api } from '@/lib/api'
 import { loadMatch, type FullMatch } from '@/lib/matches'
 import { pointsFor } from '@/lib/matchPayload'
-import { dismissalText } from '@/lib/scorecard'
+import { dismissalText, wormPoints } from '@/lib/scorecard'
 import { fmt, prettyDate } from '@/lib/util'
 import { useAuth } from '@/stores/auth'
 import { useData } from '@/stores/data'
@@ -32,7 +35,7 @@ const id = route.params.id as string
 const doc = ref<MatchDoc | null>(null)
 const meta = ref<FullMatch | null>(null)
 const notFound = ref(false)
-const tab = ref<'score' | 'awards'>('score')
+const tab = ref<'score' | 'charts' | 'awards'>('score')
 const innIdx = ref<number | null>(null)
 
 async function load() {
@@ -101,6 +104,35 @@ const pom = computed(() => {
 const pomLines = computed(() =>
   pom.value && doc.value ? pointsBreakdown(pointsInputOf(pom.value), pointsFor(doc.value, data.settings.points)) : [],
 )
+const COLORS = ['#df5d57', '#007598']
+const mains = computed(() => mainInnings.value.filter((i) => !i.superOver))
+const manhattan = computed<ChartConfiguration>(() => {
+  const overs = Math.max(doc.value?.rules.overs ?? 0, ...mains.value.map((i) => i.overRuns.length))
+  return {
+    type: 'bar',
+    data: {
+      labels: Array.from({ length: overs }, (_, i) => String(i + 1)),
+      datasets: mains.value.map((i, k) => ({ label: teamName(i.batting), data: i.overRuns, backgroundColor: COLORS[k], borderRadius: 3 })),
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true }, x: { title: { display: true, text: 'Over' } } } },
+  }
+})
+const worm = computed<ChartConfiguration>(() => {
+  const overs = Math.max(doc.value?.rules.overs ?? 0, ...mains.value.map((i) => i.overRuns.length))
+  return {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: overs + 1 }, (_, i) => String(i)),
+      datasets: mains.value.map((i, k) => ({ label: teamName(i.batting), data: wormPoints(i), borderColor: COLORS[k], tension: 0.2, pointRadius: 2 })),
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true }, x: { title: { display: true, text: 'Over' } } } },
+  }
+})
+const teamShots = (no: number) =>
+  (mainInnings.value.find((i) => i.no === no)?.balls ?? [])
+    .filter((b) => b.batRuns > 0 && b.angle !== undefined)
+    .map((b) => ({ a: b.angle!, r: b.batRuns }))
+
 const pointsTable = computed(() => [...rows.value].sort((a, b) => b.points - a.points))
 const yetToBat = computed(() => {
   const i = shownInn.value
@@ -183,9 +215,9 @@ const yetToBat = computed(() => {
     </section>
 
     <!-- tabs -->
-    <div class="grid grid-cols-2 gap-1 rounded-full border border-line bg-white p-1">
+    <div class="grid grid-cols-3 gap-1 rounded-full border border-line bg-white p-1">
       <button
-        v-for="t in [{ k: 'score', l: 'Scorecard' }, { k: 'awards', l: 'Awards & points' }] as const"
+        v-for="t in [{ k: 'score', l: 'Scorecard' }, { k: 'charts', l: 'Charts' }, { k: 'awards', l: 'Awards' }] as const"
         :key="t.k"
         class="rounded-full py-2 text-sm font-bold"
         :class="tab === t.k ? 'bg-ink text-white' : 'text-muted'"
@@ -275,6 +307,27 @@ const yetToBat = computed(() => {
           <div v-for="(p, k) in shownInn.partnerships" :key="k" class="flex justify-between py-1 text-sm">
             <span>{{ name(p.a) }} & {{ name(p.b) }}</span>
             <span class="font-bold">{{ p.runs }} <span class="font-normal text-muted">({{ p.balls }})</span></span>
+          </div>
+        </section>
+      </template>
+    </template>
+
+    <!-- charts -->
+    <template v-if="tab === 'charts'">
+      <p v-if="!mains.length" class="card p-6 text-center text-muted">Charts appear once the first over is bowled.</p>
+      <template v-else>
+        <section class="card p-4">
+          <h3 class="mb-2 font-bold">Runs per over</h3>
+          <ChartBox :config="manhattan" />
+        </section>
+        <section class="card p-4">
+          <h3 class="mb-2 font-bold">Worm</h3>
+          <ChartBox :config="worm" />
+        </section>
+        <section class="grid grid-cols-2 gap-3">
+          <div v-for="i in mains" :key="i.no" class="card p-3 text-center">
+            <h3 class="mb-2 text-sm font-bold">{{ teamName(i.batting) }}</h3>
+            <WagonWheel :shots="teamShots(i.no)" :size="150" />
           </div>
         </section>
       </template>

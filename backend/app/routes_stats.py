@@ -29,7 +29,8 @@ def _season_filter(db: Session, season: str):
         except ValueError:
             s = None
     if not s:
-        return -1, None  # no season yet: nothing to show
+        # no season has ever been started: "this season" means everything so far
+        return (None, None) if season == "current" else (-1, None)
     return s.id, season_out(s)
 
 
