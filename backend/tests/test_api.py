@@ -145,3 +145,17 @@ def test_admin_only_endpoints(client):
     assert client.put("/api/settings/points", headers=admin, json={"six": 3}).json()["points"]["six"] == 3
     assert client.put("/api/settings/points", headers=sam, json={"six": 4}).status_code == 403
     assert client.post("/api/seasons/end", headers=admin).status_code == 400
+
+
+def test_database_url_cleanup():
+    from app.db import clean_database_url
+
+    want = "postgresql+psycopg://u:p@host/db?sslmode=require"
+    for raw in [
+        "postgresql://u:p@host/db?sslmode=require",
+        " postgres://u:p@host/db?sslmode=require\n",
+        "'postgresql://u:p@host/db?sslmode=require'",
+        "psql 'postgresql://u:p@host/db?sslmode=require'",
+        'DATABASE_URL="postgresql://u:p@host/db?sslmode=require"',
+    ]:
+        assert clean_database_url(raw) == want
