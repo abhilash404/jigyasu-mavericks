@@ -411,6 +411,7 @@ export function undoEvents(events: MatchEvent[]): MatchEvent[] {
   while (out.length) {
     const ev = out.pop()!
     if (!SELECTION_EVENTS.has(ev.t)) break
+    if (ev.t === 'bowler' && ev.manual) break
   }
   return out
 }

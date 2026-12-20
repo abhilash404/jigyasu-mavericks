@@ -294,6 +294,14 @@ describe('undo', () => {
     expect(inn.batters.find((b) => b.pid === 'a3')).toBeUndefined()
   })
 
+  it('undo of a mid-over bowler change only removes that change', () => {
+    const s = fresh().runs(1).push({ t: 'bowler', pid: 'b2', manual: true })
+    expect(s.inn.bowler).toBe('b2')
+    s.doc.events = undoEvents(s.doc.events)
+    expect(s.inn.bowler).toBe('b1')
+    expect(s.inn.runs).toBe(1)
+  })
+
   it('undo can be pressed repeatedly', () => {
     const s = fresh().runs(1, 2, 3)
     s.doc.events = undoEvents(undoEvents(s.doc.events))

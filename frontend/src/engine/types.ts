@@ -96,6 +96,8 @@ export interface BatterEv extends EvBase {
 export interface BowlerEv extends EvBase {
   t: 'bowler'
   pid: string
+  /** changed by the scorer mid-over (undone on its own) */
+  manual?: boolean
 }
 export interface SwapEv extends EvBase {
   t: 'swap'

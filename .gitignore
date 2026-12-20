@@ -10,3 +10,4 @@ backend/uploads/
 backend/*.db
 .env
 .DS_Store
+e2e-shots/
