@@ -1,17 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TabBar from '@/components/TabBar.vue'
 import SyncBadge from '@/components/SyncBadge.vue'
+import Sheet from '@/components/Sheet.vue'
 import { useAuth } from '@/stores/auth'
+import { useSync } from '@/stores/sync'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
 const bare = computed(() => !!route.meta.bare)
+const sync = useSync()
+async function logout() {
+  accountOpen.value = false
+  await auth.logout()
+  router.replace('/welcome')
+}
 
+const accountOpen = ref(false)
 function account() {
-  if (auth.isScorer) router.push(auth.isAdmin ? '/admin' : '/')
+  if (auth.isAdmin) router.push('/admin')
+  else if (auth.isScorer) accountOpen.value = true
   else {
     auth.chooseAgain()
     router.push('/welcome')
@@ -49,5 +59,12 @@ function account() {
       <RouterView />
     </main>
     <TabBar />
+    <Sheet :open="accountOpen" :title="auth.user?.name" @close="accountOpen = false">
+      <p class="text-sm text-muted">Logged in as a scorer.</p>
+      <p v-if="sync.pending" class="mt-2 text-sm font-semibold text-red">
+        {{ sync.pending }} change(s) haven't uploaded yet. Get signal before logging out.
+      </p>
+      <button class="btn-ghost mt-4 w-full" @click="logout">Log out</button>
+    </Sheet>
   </div>
 </template>

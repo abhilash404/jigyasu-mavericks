@@ -62,6 +62,19 @@ async function load() {
 const lostTo = computed(() => sync.lockLost[id])
 const canScore = computed(() => !!doc.value && !lockedBy.value && !lostTo.value)
 
+// Someone else took the match over: drop this phone's copy and show the server's.
+watch(lostTo, async (by) => {
+  if (!by) return
+  try {
+    const m = await api(`/matches/${id}`)
+    await sync.forgetMatch(id)
+    doc.value = m.doc
+    lockedBy.value = m.scorerName ?? by
+  } catch {
+    /* offline: keep showing the banner */
+  }
+}, { immediate: true })
+
 async function takeOver() {
   busy.value = true
   try {

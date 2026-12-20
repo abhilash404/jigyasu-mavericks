@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import Sheet from '@/components/Sheet.vue'
+import { useSync } from '@/stores/sync'
 import Avatar from '@/components/Avatar.vue'
 import ChartBox from '@/components/ChartBox.vue'
 import ShareSheet from '@/components/ShareSheet.vue'
@@ -42,6 +44,17 @@ const notFound = ref(false)
 const tab = ref<'score' | 'charts' | 'awards'>('score')
 const innIdx = ref<number | null>(null)
 const sharing = ref<null | 'result' | 'perf'>(null)
+const confirmDelete = ref(false)
+const router = useRouter()
+async function deleteMatch() {
+  try {
+    await api(`/matches/${id}`, { method: 'DELETE' })
+  } catch {
+    /* not on the server yet */
+  }
+  await useSync().forgetMatch(id)
+  router.replace('/matches')
+}
 
 async function load() {
   if (auth.isScorer) {
@@ -184,6 +197,11 @@ const yetToBat = computed(() => {
       </div>
     </section>
 
+    <button v-if="auth.isAdmin && finished" class="w-full text-sm font-bold text-red" @click="confirmDelete = true">Delete this match (admin)</button>
+    <Sheet :open="confirmDelete" title="Delete this match?" @close="confirmDelete = false">
+      <p class="text-muted">This removes the match and its stats for everyone. It can't be undone.</p>
+      <button class="btn-primary mt-4 w-full" @click="deleteMatch">Delete permanently</button>
+    </Sheet>
     <RouterLink v-if="auth.isScorer" :to="`/score/${doc.id}`" class="btn-primary w-full">
       {{ finished ? 'Open in scorer (awards, undo)' : 'Continue scoring' }}
     </RouterLink>
