@@ -26,7 +26,10 @@ const sharing = ref(false)
 
 async function load() {
   try {
-    await cachedApi<FullMatch[]>(`/days/${date}`, (list) => merge(list))
+    await cachedApi<FullMatch[]>(`/days/${date}`, async (list, fromCache) => {
+      if (!fromCache) await sync.pruneDeleted()
+      await merge(list)
+    })
   } catch {
     await merge([])
   }

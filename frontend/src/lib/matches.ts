@@ -64,6 +64,8 @@ export async function listMatches(query = '', onEarly?: (r: Listed) => void): Pr
   let saved: Listed | null = null
   try {
     await cachedApi<MatchBrief[]>(`/matches${query}`, async (server, fromCache) => {
+      // online: first drop this phone's copies of matches deleted on the server
+      if (!fromCache) await useSync().pruneDeleted()
       const items = await mergeLocal(query, server.map((m) => ({ ...m })))
       if (fromCache) {
         saved = { items, offline: false }

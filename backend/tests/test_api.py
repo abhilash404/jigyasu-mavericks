@@ -137,6 +137,14 @@ def test_stats_caps_and_profile(client):
     assert client.get("/api/stats/leaderboards?season=all").json()["matches"] == 1
 
 
+def test_matches_exist(client):
+    h = login(client, "sam")
+    put_match(client, h, make_doc("m1"))
+    r = client.post("/api/matches/exists", json={"ids": ["m1", "gone"]})
+    assert r.json() == {"existing": ["m1"]}
+    assert client.post("/api/matches/exists", json={"ids": []}).json() == {"existing": []}
+
+
 def test_days(client):
     h = login(client, "sam")
     put_match(client, h, make_doc("m1", date="2026-12-26"))

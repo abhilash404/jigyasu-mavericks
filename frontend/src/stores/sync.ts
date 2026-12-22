@@ -18,6 +18,9 @@ const MATCH_KEY = (id: string) => `match:${id}`
 const MY_MATCHES = 'myMatches'
 
 let timer: ReturnType<typeof setTimeout> | null = null
+// resolves once the upload queue has been read from storage at start-up
+let markReady: () => void = () => {}
+const queueLoaded = new Promise<void>((resolve) => (markReady = resolve))
 let flushing: Promise<void> | null = null
 
 export const useSync = defineStore('sync', {
@@ -40,6 +43,7 @@ export const useSync = defineStore('sync', {
         this.queue = []
       }
       this.ready = true
+      markReady()
       window.addEventListener('online', () => this.flush())
       setInterval(() => {
         if (this.queue.length) this.flush()
@@ -98,6 +102,36 @@ export const useSync = defineStore('sync', {
       const ids = await this.localMatchIds()
       if (!ids.includes(doc.id)) await set(MY_MATCHES, [doc.id, ...ids].slice(0, 100))
       delete this.lockLost[doc.id]
+    },
+    /**
+     * Removes this phone's copies of matches that were deleted on the server.
+     * Never touches a match that is still waiting to upload or was changed in
+     * the last 2 minutes, so nothing scored offline can be lost. Needs a
+     * connection; does nothing offline.
+     */
+    async pruneDeleted() {
+      // the queue must be loaded first, or a match waiting to upload would look deleted
+      await queueLoaded
+      const queued = new Set(this.queue.filter((q) => q.kind === 'match').map((q) => q.id))
+      const recent = Date.now() - 2 * 60 * 1000
+      const candidates: string[] = []
+      for (const id of await this.localMatchIds()) {
+        if (queued.has(id)) continue
+        const doc = await this.getLocalMatch(id)
+        if (doc && (doc.updatedAt ?? 0) > recent) continue
+        candidates.push(id)
+      }
+      if (!candidates.length) return
+      let existing: Set<string>
+      try {
+        existing = new Set((await api<{ existing: string[] }>('/matches/exists', { body: { ids: candidates } })).existing)
+      } catch {
+        return // offline or server error: keep everything
+      }
+      for (const id of candidates) {
+        // re-check: it may have been queued while we were asking
+        if (!existing.has(id) && !this.queue.some((q) => q.kind === 'match' && q.id === id)) await this.forgetMatch(id)
+      }
     },
     async forgetMatch(id: string) {
       try {

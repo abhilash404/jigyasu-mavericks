@@ -49,6 +49,20 @@ def list_matches(
     return [match_brief(m) for m in q.all()]
 
 
+class IdsIn(BaseModel):
+    ids: list[str]
+
+
+@router.post("/matches/exists")
+def matches_exist(body: IdsIn, db: Session = Depends(get_db)):
+    """Which of these match ids are on the server. Phones use it to drop copies of deleted matches."""
+    ids = list(dict.fromkeys(body.ids))[:500]
+    if not ids:
+        return {"existing": []}
+    found = {m.id for m in db.query(Match.id).filter(Match.id.in_(ids)).all()}
+    return {"existing": [i for i in ids if i in found]}
+
+
 @router.get("/matches/{match_id}")
 def get_match(match_id: str, db: Session = Depends(get_db)):
     m = db.get(Match, match_id)
