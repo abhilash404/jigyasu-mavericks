@@ -56,24 +56,3 @@ export function shuffled<T>(arr: T[]): T[] {
   }
   return a
 }
-
-/** Resize an image file to a small JPEG data URL for player photos. */
-export async function resizePhoto(file: File, size = 400): Promise<Blob> {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image()
-      i.onload = () => resolve(i)
-      i.onerror = reject
-      i.src = url
-    })
-    const s = Math.min(img.width, img.height)
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = size
-    const ctx = canvas.getContext('2d')!
-    ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size)
-    return await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/jpeg', 0.85))
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}

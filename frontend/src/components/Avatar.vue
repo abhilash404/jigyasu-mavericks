@@ -3,12 +3,27 @@ import { computed, ref, watch } from 'vue'
 import { useData } from '@/stores/data'
 import { initials } from '@/lib/util'
 import { apiUrl } from '@/lib/api'
+import PhotoViewer from './PhotoViewer.vue'
 
-const props = withDefaults(defineProps<{ pid?: string | null; name?: string; size?: number }>(), { size: 40 })
+defineOptions({ inheritAttrs: false })
+
+// zoomable: tapping a photo opens it full screen
+const props = withDefaults(defineProps<{ pid?: string | null; name?: string; size?: number; zoomable?: boolean }>(), {
+  size: 40,
+  zoomable: false,
+})
 const data = useData()
 const player = computed(() => (props.pid ? data.byId.get(props.pid) : undefined))
 const label = computed(() => props.name ?? player.value?.name ?? '?')
 const failed = ref(false)
+const viewing = ref(false)
+function open(e: MouseEvent) {
+  if (!props.zoomable) return
+  // avatars often sit inside links: show the photo instead of following the link
+  e.preventDefault()
+  e.stopPropagation()
+  viewing.value = true
+}
 watch(() => player.value?.photoUrl, () => (failed.value = false))
 const src = computed(() => {
   const u = player.value?.photoUrl
@@ -27,17 +42,22 @@ const bg = computed(() => {
 <template>
   <img
     v-if="src"
+    v-bind="$attrs"
     :src="src"
     :alt="label"
     @error="failed = true"
+    @click="open"
     class="shrink-0 rounded-full object-cover bg-beige"
+    :class="{ 'cursor-zoom-in': zoomable }"
     :style="{ width: `${size}px`, height: `${size}px` }"
   />
   <div
     v-else
+    v-bind="$attrs"
     class="shrink-0 rounded-full grid place-items-center font-bold text-white"
     :style="{ width: `${size}px`, height: `${size}px`, background: bg, fontSize: `${size * 0.38}px` }"
   >
     {{ initials(label) }}
   </div>
+  <PhotoViewer v-if="viewing && src" :src="src" :name="label" @close="viewing = false" />
 </template>

@@ -38,7 +38,7 @@ const list = computed(() => {
     </div>
     <div class="card divide-y divide-line">
       <RouterLink v-for="p in list" :key="p.id" :to="`/players/${p.id}`" class="flex items-center gap-3 px-4 py-3">
-        <Avatar :pid="p.id" :size="44" />
+        <Avatar :pid="p.id" :size="44" zoomable />
         <div class="min-w-0">
           <div class="truncate font-bold">
             {{ p.name }} <span v-if="p.nickname" class="font-normal text-muted">({{ p.nickname }})</span>

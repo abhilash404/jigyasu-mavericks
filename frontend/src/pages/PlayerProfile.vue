@@ -230,7 +230,7 @@ const badges = computed(() => {
     <!-- header -->
     <section class="card overflow-hidden">
       <div class="flex items-center gap-4 bg-ink p-4 text-white">
-        <Avatar :pid="player.id" :size="76" />
+        <Avatar :pid="player.id" :size="76" zoomable />
         <div class="min-w-0">
           <h1 class="truncate text-2xl !text-white">{{ player.name }}</h1>
           <div class="text-sm text-white/70">

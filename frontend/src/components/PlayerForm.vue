@@ -4,7 +4,8 @@ import Sheet from './Sheet.vue'
 import Avatar from './Avatar.vue'
 import { useData } from '@/stores/data'
 import { BOWL_STYLES, ROLES, type Player } from '@/lib/types'
-import { resizePhoto, uid } from '@/lib/util'
+import { uid } from '@/lib/util'
+import PhotoCropper from './PhotoCropper.vue'
 
 // Add or edit a player. `lockedStyle` stops batting hand / bowling style
 // changes for a player who is in a live match.
@@ -36,9 +37,17 @@ const similar = computed(() => {
   return data.players.filter((p) => p.name.toLowerCase().includes(n) || n.includes(p.name.toLowerCase()))
 })
 
-async function pick(e: Event) {
-  const f = (e.target as HTMLInputElement).files?.[0]
-  if (f) photo.value = await resizePhoto(f)
+// picking a file opens the cropper; the cropped square is what gets uploaded
+const cropFile = ref<File | null>(null)
+function pick(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  if (f) cropFile.value = f
+  input.value = '' // allow picking the same file again
+}
+function cropped(blob: Blob) {
+  photo.value = blob
+  cropFile.value = null
 }
 const preview = computed(() => (photo.value ? URL.createObjectURL(photo.value) : null))
 
@@ -59,7 +68,7 @@ async function save() {
     <form class="space-y-4" @submit.prevent="save">
       <div class="flex items-center gap-4">
         <img v-if="preview" :src="preview" class="h-16 w-16 rounded-full object-cover" alt="" />
-        <Avatar v-else :pid="player?.id" :name="form.name || '?'" :size="64" />
+        <Avatar v-else :pid="player?.id" :name="form.name || '?'" :size="64" zoomable />
         <label class="btn-ghost btn-sm cursor-pointer">
           {{ preview || form.photoUrl ? 'Change photo' : 'Add photo' }}
           <input type="file" accept="image/*" class="hidden" @change="pick" />
@@ -119,4 +128,5 @@ async function save() {
       <button class="btn-primary w-full" :disabled="busy || !form.name.trim()">Save player</button>
     </form>
   </Sheet>
+  <PhotoCropper :file="cropFile" @done="cropped" @cancel="cropFile = null" />
 </template>

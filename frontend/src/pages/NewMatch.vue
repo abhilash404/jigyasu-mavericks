@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import Avatar from '@/components/Avatar.vue'
 import PlayerForm from '@/components/PlayerForm.vue'
 import OpenersPicker from '@/components/OpenersPicker.vue'
+import CoinToss from '@/components/CoinToss.vue'
 import { useData } from '@/stores/data'
 import { useSync } from '@/stores/sync'
 import { deriveMatch, other, type MatchDoc, type Side } from '@/engine'
@@ -414,8 +415,10 @@ async function finish(o: { striker: string; nonStriker: string; bowler: string }
 
     <!-- 4. toss -->
     <section v-if="step === 'toss'" class="space-y-4">
+      <CoinToss :name-a="sideName('A')" :name-b="sideName('B')" @result="(w) => (tossWinner = w)" />
       <div class="card p-4">
-        <h3 class="mb-2 font-bold">Who won the toss?</h3>
+        <h3 class="font-bold">Who won the toss?</h3>
+        <p class="mb-2 text-sm text-muted">Filled in by the coin above, or tap it if you tossed a real coin.</p>
         <div class="grid grid-cols-2 gap-2">
           <button
             v-for="side in ['A', 'B'] as Side[]"
@@ -456,7 +459,7 @@ async function finish(o: { striker: string; nonStriker: string; bowler: string }
       />
     </section>
 
-    <div v-if="step !== 'openers' && !error" class="sticky bottom-20 mt-6">
+    <div v-if="step !== 'openers' && !error" class="sticky bottom-16 -mx-4 mt-6 bg-gradient-to-t from-page from-70% to-transparent px-4 pt-6 pb-4">
       <p v-if="nextHint" class="mb-2 text-center text-sm font-semibold text-muted">{{ nextHint }}</p>
       <button class="btn-primary w-full text-lg shadow-lg" :disabled="!canNext" @click="next">Next</button>
     </div>
